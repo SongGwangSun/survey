@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, BarChart3, FileText, FolderOpen, Shield, Star, Users, Zap } from "lucide-react";
+import { ArrowRight, BarChart3, FileText, FolderOpen, Shield, Star, Users, Zap, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export default function Home() {
@@ -28,9 +28,9 @@ export default function Home() {
       {/* Hero */}
       <section className="pt-24 pb-20 px-6">
         <div className="max-w-4xl mx-auto text-center">
-          <div className="inline-flex items-center gap-2 bg-indigo-50 text-indigo-700 px-4 py-2 rounded-full text-sm font-medium mb-8">
-            <Zap className="h-4 w-4" />
-            설문 관리의 모든 것을 하나로
+          <div className="inline-flex items-center gap-2 bg-emerald-50 text-emerald-700 px-4 py-2 rounded-full text-sm font-medium mb-6 border border-emerald-200">
+            <CheckCircle2 className="h-4 w-4" />
+            로그인 없이 설문 참여 가능
           </div>
           <h1 className="text-5xl sm:text-6xl font-bold text-gray-900 mb-6 leading-tight tracking-tight">
             더 스마트한<br />
@@ -40,15 +40,15 @@ export default function Home() {
             분류 생성부터 설문 제작, 배포, 결과 분석까지. 직관적인 UI로 누구나 쉽게 전문적인 설문을 만들고 관리할 수 있습니다.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link href="/register">
+            <Link href="/surveys">
               <Button size="xl" className="w-full sm:w-auto gap-2">
-                지금 시작하기
+                설문 바로 참여하기
                 <ArrowRight className="h-5 w-5" />
               </Button>
             </Link>
-            <Link href="/surveys">
+            <Link href="/login">
               <Button variant="outline" size="xl" className="w-full sm:w-auto">
-                설문 둘러보기
+                관리자 로그인
               </Button>
             </Link>
           </div>

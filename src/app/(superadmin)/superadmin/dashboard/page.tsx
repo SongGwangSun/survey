@@ -2,9 +2,10 @@ import { prisma } from "@/lib/db";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { getStatusColor, getStatusLabel, formatDateTime, getRoleLabel } from "@/lib/utils";
+import Link from "next/link";
 import {
   Database, Users, FileText, BarChart3, Activity,
-  TrendingUp, Shield, Globe, CheckCircle2, AlertCircle
+  TrendingUp, Shield, Globe, CheckCircle2, Settings, UserPlus
 } from "lucide-react";
 
 export default async function SuperadminDashboard() {
@@ -241,6 +242,40 @@ export default async function SuperadminDashboard() {
             </div>
           </CardContent>
         </Card>
+      </div>
+
+      {/* Quick Actions for Superadmin */}
+      <div className="grid grid-cols-2 gap-4">
+        <Link href="/superadmin/settings">
+          <div className="bg-white rounded-xl border border-gray-200 p-5 hover:shadow-md hover:border-rose-200 transition-all cursor-pointer group">
+            <div className="flex items-start gap-4">
+              <div className="h-12 w-12 rounded-xl bg-rose-50 flex items-center justify-center shrink-0 group-hover:bg-rose-100 transition-colors">
+                <Settings className="h-6 w-6 text-rose-600" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-gray-900 mb-1">제목·시스템 설정</h3>
+                <p className="text-sm text-gray-500 leading-relaxed">
+                  플랫폼 이름, 설문 목록 안내문, 색상 테마 등 시스템 전반의 제목과 설정을 관리합니다
+                </p>
+              </div>
+            </div>
+          </div>
+        </Link>
+        <Link href="/superadmin/admins">
+          <div className="bg-white rounded-xl border border-gray-200 p-5 hover:shadow-md hover:border-rose-200 transition-all cursor-pointer group">
+            <div className="flex items-start gap-4">
+              <div className="h-12 w-12 rounded-xl bg-violet-50 flex items-center justify-center shrink-0 group-hover:bg-violet-100 transition-colors">
+                <UserPlus className="h-6 w-6 text-violet-600" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-gray-900 mb-1">관리자 생성·관리</h3>
+                <p className="text-sm text-gray-500 leading-relaxed">
+                  새 관리자 계정을 생성하고 기존 관리자의 권한과 상태를 관리합니다
+                </p>
+              </div>
+            </div>
+          </div>
+        </Link>
       </div>
     </div>
   );

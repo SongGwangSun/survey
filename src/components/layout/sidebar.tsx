@@ -36,7 +36,8 @@ const adminNavItems: NavItem[] = [
 
 const superadminNavItems: NavItem[] = [
   { href: "/superadmin/dashboard", label: "시스템 현황", icon: Activity },
-  { href: "/superadmin/admins", label: "관리자 관리", icon: Shield },
+  { href: "/superadmin/settings", label: "제목·시스템 설정", icon: Settings },
+  { href: "/superadmin/admins", label: "관리자 생성·관리", icon: Shield },
   { href: "/superadmin/analytics", label: "전체 통계", icon: BarChart3 },
   { href: "/superadmin/settings", label: "시스템 설정", icon: Settings },
 ];

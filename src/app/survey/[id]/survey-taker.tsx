@@ -1,12 +1,15 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useState } from "react";
+import Link from "next/link";
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
-import { Star, ChevronLeft, ChevronRight, CheckCircle2, Send } from "lucide-react";
+import {
+  Star, ChevronLeft, ChevronRight, CheckCircle2, Send,
+  Globe, Lock, ClipboardList, Clock
+} from "lucide-react";
 
 interface Option { id: string; text: string; order: number; }
 interface Question {
@@ -21,13 +24,19 @@ interface Survey {
   id: string;
   title: string;
   description?: string | null;
+  isAnonymous: boolean;
+  passcode?: string | null;
+  startDate?: Date | null;
+  endDate?: Date | null;
   category: { name: string; color: string };
   questions: Question[];
+  _count: { responses: number };
 }
 
 export default function SurveyTaker({ survey }: { survey: Survey }) {
-  const router = useRouter();
-  const [step, setStep] = useState(0); // 0 = intro, 1..n = questions, n+1 = done
+  const [step, setStep] = useState(0); // 0 = intro, -1 = passcode, 1..n = questions, n+1 = done
+  const [passcodeInput, setPasscodeInput] = useState("");
+  const [passcodeError, setPasscodeError] = useState(false);
   const [answers, setAnswers] = useState<Record<string, {
     optionId?: string;
     optionIds?: string[];
@@ -41,8 +50,6 @@ export default function SurveyTaker({ survey }: { survey: Survey }) {
   const totalSteps = survey.questions.length;
   const currentQuestion = step > 0 && step <= totalSteps ? survey.questions[step - 1] : null;
   const progress = step === 0 ? 0 : (step / totalSteps) * 100;
-
-  const getCurrentAnswer = (q: Question) => answers[q.id] ?? {};
 
   const setAnswer = (questionId: string, value: Partial<typeof answers[string]>) => {
     setAnswers(prev => ({ ...prev, [questionId]: { ...prev[questionId], ...value } }));
@@ -101,10 +108,60 @@ export default function SurveyTaker({ survey }: { survey: Survey }) {
     }
   };
 
-  // Intro screen
+  // ── 비밀번호 입력 화면 ──���─────────────��─────────────────────────────
+  if (step === -1) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-purple-50 to-indigo-50 flex items-center justify-center p-4">
+        <div className="w-full max-w-sm">
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8 text-center">
+            <div className="h-14 w-14 rounded-full bg-purple-100 flex items-center justify-center mx-auto mb-4">
+              <Lock className="h-7 w-7 text-purple-600" />
+            </div>
+            <h2 className="text-xl font-bold text-gray-900 mb-1">비밀번호 확인</h2>
+            <p className="text-sm text-gray-500 mb-6">
+              이 설문은 비밀번호로 보호되어 있습니다
+            </p>
+            <div className="space-y-3">
+              <Input
+                type="password"
+                placeholder="비밀번호를 입력하세요"
+                value={passcodeInput}
+                onChange={(e) => { setPasscodeInput(e.target.value); setPasscodeError(false); }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    if (passcodeInput === survey.passcode) { setStep(1); }
+                    else { setPasscodeError(true); }
+                  }
+                }}
+                className={passcodeError ? "border-red-400" : ""}
+                autoFocus
+              />
+              {passcodeError && (
+                <p className="text-xs text-red-500">비밀번호가 올바르지 않습��다</p>
+              )}
+              <Button
+                className="w-full"
+                onClick={() => {
+                  if (passcodeInput === survey.passcode) { setStep(1); }
+                  else { setPasscodeError(true); }
+                }}
+              >
+                확인
+              </Button>
+              <Link href="/surveys" className="block text-sm text-gray-400 hover:text-gray-600">
+                ← 다른 설문 보기
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ── 인트로 화면 ───────────────────────────────────────────���──
   if (step === 0) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-indigo-50 to-violet-50 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-white to-violet-50 flex items-center justify-center p-4">
         <div className="w-full max-w-2xl">
           <div className="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
             <div className="h-2" style={{ backgroundColor: survey.category.color }} />
@@ -115,35 +172,63 @@ export default function SurveyTaker({ survey }: { survey: Survey }) {
               >
                 {survey.category.name}
               </span>
-              <h1 className="text-3xl font-bold text-gray-900 mb-4">{survey.title}</h1>
+
+              <h1 className="text-3xl font-bold text-gray-900 mb-4 leading-tight">{survey.title}</h1>
               {survey.description && (
-                <p className="text-gray-500 leading-relaxed mb-8 max-w-lg mx-auto">{survey.description}</p>
+                <p className="text-gray-500 leading-relaxed mb-6 max-w-lg mx-auto">{survey.description}</p>
               )}
-              <div className="flex items-center justify-center gap-8 text-sm text-gray-400 mb-10">
-                <span className="flex items-center gap-1">
-                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                  </svg>
+
+              {/* 비로그인 가능 안내 */}
+              <div className="inline-flex items-center gap-2 bg-emerald-50 text-emerald-700 text-sm px-4 py-2 rounded-full mb-8 border border-emerald-200">
+                <CheckCircle2 className="h-4 w-4" />
+                로그인 없이 바로 참여 가능합니다
+              </div>
+
+              <div className="flex items-center justify-center gap-8 text-sm text-gray-400 mb-8">
+                <span className="flex items-center gap-1.5">
+                  <ClipboardList className="h-4 w-4" />
                   {survey.questions.length}개 문항
                 </span>
-                <span className="flex items-center gap-1">
-                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
+                <span className="flex items-center gap-1.5">
+                  <Clock className="h-4 w-4" />
                   약 {Math.ceil(survey.questions.length * 0.5)}분 소요
                 </span>
+                <span className="flex items-center gap-1.5">
+                  {survey.isAnonymous ? (
+                    <><Globe className="h-4 w-4 text-indigo-400" /><span className="text-indigo-600">익명 응답</span></>
+                  ) : (
+                    <><Lock className="h-4 w-4" />실명 응답</>
+                  )}
+                </span>
               </div>
-              <Button size="xl" onClick={() => setStep(1)} className="w-full max-w-xs">
-                설문 시작하기
+
+              <Button
+                size="xl"
+                onClick={() => survey.passcode ? setStep(-1) : setStep(1)}
+                className="w-full max-w-sm text-base"
+              >
+                {survey.passcode ? (
+                  <><Lock className="h-4 w-4 mr-2" /> 비밀번호 입력 후 참여하기</>
+                ) : "지금 바로 참여하기 →"}
               </Button>
+
+              <p className="text-xs text-gray-400 mt-4">
+                이미 {survey._count.responses}명이 참여했습니다
+              </p>
             </div>
+          </div>
+
+          <div className="text-center mt-4">
+            <Link href="/surveys" className="text-sm text-gray-400 hover:text-gray-600">
+              ← 다른 설문 보기
+            </Link>
           </div>
         </div>
       </div>
     );
   }
 
-  // Completion screen
+  // ── 완료 화면 ──────────────────────────────────────────────
   if (step > totalSteps) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-emerald-50 to-teal-50 flex items-center justify-center p-4">
@@ -151,21 +236,28 @@ export default function SurveyTaker({ survey }: { survey: Survey }) {
           <div className="h-24 w-24 rounded-full bg-emerald-100 flex items-center justify-center mx-auto mb-6">
             <CheckCircle2 className="h-12 w-12 text-emerald-600" />
           </div>
-          <h1 className="text-3xl font-bold text-gray-900 mb-3">완료!</h1>
-          <p className="text-gray-500 text-lg mb-8">
-            소중한 의견을 주셔서 감사합니다.<br />
-            응답이 성공적으로 제출되었습니���.
+          <h1 className="text-3xl font-bold text-gray-900 mb-3">참여 완료!</h1>
+          <p className="text-gray-500 text-lg mb-3">
+            소중한 의견을 주셔서 감사합니다.
           </p>
+          <p className="text-sm text-gray-400 mb-8">응답이 성공적으로 제출되었습니다.</p>
+
           <div className="flex flex-col gap-3">
-            <Button onClick={() => router.push("/surveys")} size="lg">다른 설문 보���</Button>
-            <Button variant="outline" onClick={() => router.push("/dashboard")} size="lg">대시보드로 이��</Button>
+            <Link href="/surveys">
+              <Button size="lg" className="w-full">다른 설문 참여하기</Button>
+            </Link>
+            <Link href="/login">
+              <Button variant="outline" size="lg" className="w-full">
+                로그인하고 내 참여 내역 보기
+              </Button>
+            </Link>
           </div>
         </div>
       </div>
     );
   }
 
-  // Question screen
+  // ── 문항 화면 ──────────────────────────────────────────────
   const q = currentQuestion!;
 
   return (
@@ -174,8 +266,8 @@ export default function SurveyTaker({ survey }: { survey: Survey }) {
       <div className="bg-white border-b border-gray-200 px-6 py-4 sticky top-0 z-10">
         <div className="max-w-2xl mx-auto">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-sm font-medium text-gray-700">{survey.title}</span>
-            <span className="text-sm text-gray-400">{step} / {totalSteps}</span>
+            <span className="text-sm font-medium text-gray-700 truncate max-w-xs">{survey.title}</span>
+            <span className="text-sm text-gray-400 shrink-0">{step} / {totalSteps}</span>
           </div>
           <Progress value={progress} className="h-1.5" />
         </div>
@@ -207,7 +299,7 @@ export default function SurveyTaker({ survey }: { survey: Survey }) {
                       }`}
                     >
                       <div className="flex items-center gap-3">
-                        <div className={`h-5 w-5 rounded-full border-2 flex items-center justify-center ${
+                        <div className={`h-5 w-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
                           answers[q.id]?.optionId === opt.id ? "border-indigo-500" : "border-gray-300"
                         }`}>
                           {answers[q.id]?.optionId === opt.id && (
@@ -224,6 +316,7 @@ export default function SurveyTaker({ survey }: { survey: Survey }) {
               {/* Multiple Choice */}
               {q.type === "MULTIPLE_CHOICE" && (
                 <div className="space-y-3">
+                  <p className="text-xs text-gray-400 mb-1">해당하는 항목을 모두 선택하세요</p>
                   {q.options.map(opt => {
                     const selected = answers[q.id]?.optionIds?.includes(opt.id) ?? false;
                     return (
@@ -243,7 +336,7 @@ export default function SurveyTaker({ survey }: { survey: Survey }) {
                         }`}
                       >
                         <div className="flex items-center gap-3">
-                          <div className={`h-5 w-5 rounded border-2 flex items-center justify-center ${
+                          <div className={`h-5 w-5 rounded border-2 flex items-center justify-center shrink-0 ${
                             selected ? "border-indigo-500 bg-indigo-500" : "border-gray-300"
                           }`}>
                             {selected && (
@@ -267,16 +360,18 @@ export default function SurveyTaker({ survey }: { survey: Survey }) {
                   value={answers[q.id]?.textValue ?? ""}
                   onChange={(e) => setAnswer(q.id, { textValue: e.target.value })}
                   className="text-base h-12"
+                  autoFocus
                 />
               )}
 
               {/* Long Text */}
               {q.type === "LONG_TEXT" && (
                 <Textarea
-                  placeholder="답변을 자���롭게 입력하세요"
+                  placeholder="답변을 자유롭게 입력하세요"
                   value={answers[q.id]?.textValue ?? ""}
                   onChange={(e) => setAnswer(q.id, { textValue: e.target.value })}
-                  className="min-h-[120px] text-base"
+                  className="min-h-[140px] text-base"
+                  autoFocus
                 />
               )}
 
@@ -288,6 +383,7 @@ export default function SurveyTaker({ survey }: { survey: Survey }) {
                   value={answers[q.id]?.textValue ?? ""}
                   onChange={(e) => setAnswer(q.id, { textValue: e.target.value })}
                   className="text-base h-12"
+                  autoFocus
                 />
               )}
 
@@ -303,24 +399,31 @@ export default function SurveyTaker({ survey }: { survey: Survey }) {
 
               {/* Rating (Stars) */}
               {q.type === "RATING" && (
-                <div className="flex gap-2 justify-center py-4">
-                  {[1, 2, 3, 4, 5].map(star => (
-                    <button
-                      key={star}
-                      onClick={() => setAnswer(q.id, { numValue: star })}
-                      onMouseEnter={() => setRatingHover(p => ({ ...p, [q.id]: star }))}
-                      onMouseLeave={() => setRatingHover(p => ({ ...p, [q.id]: 0 }))}
-                      className="transition-transform hover:scale-110"
-                    >
-                      <Star
-                        className={`h-12 w-12 ${
-                          star <= (ratingHover[q.id] || answers[q.id]?.numValue || 0)
-                            ? "text-amber-400 fill-amber-400"
-                            : "text-gray-300"
-                        }`}
-                      />
-                    </button>
-                  ))}
+                <div className="space-y-3">
+                  <div className="flex gap-3 justify-center py-4">
+                    {[1, 2, 3, 4, 5].map(star => (
+                      <button
+                        key={star}
+                        onClick={() => setAnswer(q.id, { numValue: star })}
+                        onMouseEnter={() => setRatingHover(p => ({ ...p, [q.id]: star }))}
+                        onMouseLeave={() => setRatingHover(p => ({ ...p, [q.id]: 0 }))}
+                        className="transition-transform hover:scale-110"
+                      >
+                        <Star
+                          className={`h-12 w-12 ${
+                            star <= (ratingHover[q.id] || answers[q.id]?.numValue || 0)
+                              ? "text-amber-400 fill-amber-400"
+                              : "text-gray-300"
+                          }`}
+                        />
+                      </button>
+                    ))}
+                  </div>
+                  {answers[q.id]?.numValue && (
+                    <p className="text-center text-sm text-indigo-600 font-medium">
+                      {["", "매우 불만족", "불만족", "보통", "만족", "매우 만족"][answers[q.id]!.numValue!]}
+                    </p>
+                  )}
                 </div>
               )}
 
@@ -343,8 +446,8 @@ export default function SurveyTaker({ survey }: { survey: Survey }) {
                     ))}
                   </div>
                   <div className="flex justify-between text-xs text-gray-400 px-2">
-                    <span>매우 불만족</span>
-                    <span>매우 만족</span>
+                    <span>전혀 그렇지 않다</span>
+                    <span>매우 그렇다</span>
                   </div>
                 </div>
               )}

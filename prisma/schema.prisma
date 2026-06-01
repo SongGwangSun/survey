@@ -14,7 +14,7 @@ model User {
   emailVerified DateTime?
   password      String?
   image         String?
-  role          Role      @default(USER)
+  role          String    @default("USER")
   isActive      Boolean   @default(true)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
@@ -76,21 +76,21 @@ model Category {
 }
 
 model Survey {
-  id          String       @id @default(cuid())
-  title       String
-  description String?
-  categoryId  String
-  createdById String
-  status      SurveyStatus @default(DRAFT)
-  isAnonymous Boolean      @default(false)
-  allowMultiple Boolean    @default(false)
-  startDate   DateTime?
-  endDate     DateTime?
-  thumbnail   String?
-  targetCount Int?
-  passcode    String?
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+  id            String   @id @default(cuid())
+  title         String
+  description   String?
+  categoryId    String
+  createdById   String
+  status        String   @default("DRAFT")
+  isAnonymous   Boolean  @default(false)
+  allowMultiple Boolean  @default(false)
+  startDate     DateTime?
+  endDate       DateTime?
+  thumbnail     String?
+  targetCount   Int?
+  passcode      String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   category  Category         @relation(fields: [categoryId], references: [id])
   createdBy User             @relation("CreatedBy", fields: [createdById], references: [id])
@@ -99,18 +99,18 @@ model Survey {
 }
 
 model Question {
-  id           String       @id @default(cuid())
-  surveyId     String
-  text         String
-  description  String?
-  type         QuestionType
-  order        Int          @default(0)
-  isRequired   Boolean      @default(true)
-  options      QuestionOption[]
-  createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @updatedAt
+  id          String   @id @default(cuid())
+  surveyId    String
+  text        String
+  description String?
+  type        String
+  order       Int      @default(0)
+  isRequired  Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
-  survey  Survey   @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+  survey  Survey           @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+  options QuestionOption[]
   answers Answer[]
 }
 
@@ -154,26 +154,9 @@ model Answer {
   option   QuestionOption? @relation(fields: [optionId], references: [id])
 }
 
-enum Role {
-  USER
-  ADMIN
-  SUPERADMIN
-}
-
-enum SurveyStatus {
-  DRAFT
-  ACTIVE
-  CLOSED
-  ARCHIVED
-}
-
-enum QuestionType {
-  SHORT_TEXT
-  LONG_TEXT
-  SINGLE_CHOICE
-  MULTIPLE_CHOICE
-  RATING
-  SCALE
-  DATE
-  EMAIL
+model SystemSetting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     String
+  updatedAt DateTime @updatedAt
 }

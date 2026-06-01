@@ -30,22 +30,26 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const { id } = await params;
   const body = await req.json();
 
-  const survey = await prisma.survey.update({
-    where: { id },
-    data: {
-      title: body.title,
-      description: body.description,
-      categoryId: body.categoryId,
-      status: body.status,
-      isAnonymous: body.isAnonymous,
-      allowMultiple: body.allowMultiple,
-      startDate: body.startDate ? new Date(body.startDate) : null,
-      endDate: body.endDate ? new Date(body.endDate) : null,
-      targetCount: body.targetCount,
-      passcode: body.passcode,
-    },
-  });
+  // undefined 필드는 업데이트하지 않음 (부분 업데이트 지원)
+  const data: Record<string, unknown> = {};
+  if (body.title !== undefined)        data.title = body.title;
+  if (body.description !== undefined)  data.description = body.description;
+  if (body.categoryId !== undefined)   data.categoryId = body.categoryId;
+  if (body.status !== undefined)       data.status = body.status;
+  if (body.isAnonymous !== undefined)  data.isAnonymous = body.isAnonymous;
+  if (body.allowMultiple !== undefined) data.allowMultiple = body.allowMultiple;
+  if (body.passcode !== undefined)     data.passcode = body.passcode;
+  if (body.targetCount !== undefined)  data.targetCount = body.targetCount;
 
+  // 날짜는 null 허용 (명시적으로 null 전달 시 삭제)
+  if ("startDate" in body) {
+    data.startDate = body.startDate ? new Date(body.startDate) : null;
+  }
+  if ("endDate" in body) {
+    data.endDate = body.endDate ? new Date(body.endDate) : null;
+  }
+
+  const survey = await prisma.survey.update({ where: { id }, data });
   return NextResponse.json(survey);
 }
 
